@@ -93,20 +93,20 @@ macOS (Apple Silicon), Linux/NixOS, and Windows through NixOS-WSL. Start with [m
    ```
 
 > [!NOTE]
-> The template's `configuration.nix` sets `wsl.defaultUser = "nixos"`, NixOS-WSL's default user. If your distribution uses a different user name, set it there before running `nixos-rebuild`. On a machine with a CPU only, also set `eggocado-d2v.kokoro.torchVariant = "cpu";` there for a smaller Kokoro-FastAPI environment.
+> The template's `configuration.nix` sets `wsl.defaultUser = "nixos"`, NixOS-WSL's default user. If your distribution uses a different username, set it there before running `nixos-rebuild`. On a machine with a CPU only, also set `eggocado-d2v.kokoro.torchVariant = "cpu";` there for a smaller Kokoro-FastAPI environment.
 
 6. In Docker Desktop, open **Settings > Resources > WSL Integration**, turn on the NixOS-WSL distribution, and select **Apply**. See [Docker Desktop WSL 2 backend on Windows](https://docs.docker.com/desktop/features/wsl/) for details. Once integration is on, `/usr/bin/docker` exists inside the distribution.
    - If `/usr/bin/docker` is still missing a minute later, follow [Docker Desktop: "WSL integration with distro unexpectedly stopped"](#docker-desktop-wsl-integration-with-distro-unexpectedly-stopped).
 
-7. On Windows itself, clone this repo again, to the same relative path under your Windows user profile: `C:\Users\<you>\Documents\GitHub\Eggocado-D2V` (GitHub Desktop or a plain `git clone` both work). Use this checkout to browse and edit the code; the distribution's checkout from step 4 is what the services run against.
+7. On Windows itself, clone this repo again to the same relative path under your Windows user profile: `C:\Users\<you>\Documents\GitHub\Eggocado-D2V`. Use this checkout to browse and edit the code; the distribution's checkout from step 4 is what the services run against.
 
 8. Install the CLI for the transcription engine you plan to use from [Transcription Engines](#transcription-engines) inside the distribution, or pull an Ollama model in PowerShell as shown in [Ollama](#ollama).
 
 9. Continue with [Importing the Workflows](#importing-the-workflows).
 
-Run the commands in the rest of this guide inside the distribution. From PowerShell, address the services as `127.0.0.1`, for example `curl.exe http://127.0.0.1:5679/healthz`.
+Run the commands in the rest of this guide inside the distribution. From PowerShell, address the services as `127.0.0.1`, for example, `curl.exe http://127.0.0.1:5679/healthz`.
 
-To update D2V's NixOS configuration later, `git pull` in `~/Documents/GitHub/Eggocado-D2V`, then run inside the distribution:
+To update D2V's NixOS configuration later, run `git pull` in `~/Documents/GitHub/Eggocado-D2V`, then run inside the distribution:
 
 ```bash
 sudo nixos-rebuild switch --flake /etc/nixos#eggocado-d2v
@@ -114,7 +114,7 @@ sudo nixos-rebuild switch --flake /etc/nixos#eggocado-d2v
 
 ## Prerequisites
 
-[macOS](#macos), [Linux/NixOS](#linuxnixos), and [Windows](#windows) above link into the relevant subsections below for implementation detail and troubleshooting.
+[macOS](#macos), [Linux/NixOS](#linuxnixos), and [Windows](#windows) above link to the relevant subsections below for implementation details and troubleshooting.
 
 ### Docker
 Required to run the containerized services. See ["Get Docker"](https://docs.docker.com/get-started/get-docker/) for the current setup steps for your platform. Start Docker before proceeding.
