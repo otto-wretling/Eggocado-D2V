@@ -5,15 +5,12 @@ macOS (Apple Silicon), Linux/NixOS, and Windows through NixOS-WSL. Start with [m
 - [macOS](#macos)
 - [Linux/NixOS](#linuxnixos)
 - [Windows](#windows)
-- [Prerequisites](#prerequisites)
-  - [Docker](#docker)
-  - [ffmpeg and espeak-ng](#ffmpeg-and-espeak-ng)
-  - [Ollama](#ollama)
-  - [Transcription Engines](#transcription-engines)
-  - [n8n (Bare-Metal)](#n8n-bare-metal)
-  - [Kokoro-FastAPI (Native, for GPU Acceleration Where Available)](#kokoro-fastapi-native-for-gpu-acceleration-where-available)
 - [Docker Services](#docker-services)
 - [Starting the Services](#starting-the-services)
+- [Transcription Engines](#transcription-engines)
+  - [Local Ollama Model](#local-ollama-model)
+  - [Claude Code](#claude-code)
+  - [OpenAI Codex](#openai-codex)
 - [Importing the Workflows](#importing-the-workflows)
 - [Securing the Bare-Metal Webhook](#securing-the-bare-metal-webhook)
 - [Verification](#verification)
@@ -35,11 +32,14 @@ macOS (Apple Silicon), Linux/NixOS, and Windows through NixOS-WSL. Start with [m
    imports = with eggocado-d2v.darwinModules; [ homebrew packages services ];
    ```
 
-3. After the first switch, open Docker Desktop once to accept its licence.
-4. Install the CLI for the transcription engine you plan to use from [Transcription Engines](#transcription-engines), or pull an Ollama model as shown in [Ollama](#ollama).
-5. Start the services as described in [Starting the Services](#starting-the-services).
-6. Import the workflows as described in [Importing the Workflows](#importing-the-workflows).
-7. Secure the bare-metal webhook as described in [Securing the Bare-Metal Webhook](#securing-the-bare-metal-webhook).
+3. Switch your darwin configuration:
+
+   ```bash
+   sudo darwin-rebuild switch
+   ```
+
+4. Open Docker Desktop once to accept its licence.
+5. Continue with [Starting the Services](#starting-the-services).
 
 ## Linux/NixOS
 
@@ -49,18 +49,34 @@ macOS (Apple Silicon), Linux/NixOS, and Windows through NixOS-WSL. Start with [m
    inputs.eggocado-d2v.url = "path:/path/to/Eggocado-D2V";
    ```
 
-2. Import the packages module in `configuration.nix`, passing your system username as a curried argument:
+2. Pass the input to your modules through `specialArgs` in your system flake's `nixosSystem` call:
 
    ```nix
-   imports = [ (eggocado-d2v.nixosModules.packages { username = "yourusername"; }) ];
+   specialArgs = { inherit eggocado-d2v; };
    ```
 
-3. Import `nixosModules.services` as well, for the bare-metal n8n and Kokoro-FastAPI services (see [Kokoro-FastAPI](#kokoro-fastapi-native-for-gpu-acceleration-where-available) below).
-4. Switch your configuration.
-5. Install the CLI for the transcription engine you plan to use from [Transcription Engines](#transcription-engines), or pull an Ollama model as shown in [Ollama](#ollama).
-6. Start the services as described in [Starting the Services](#starting-the-services).
-7. Import the workflows as described in [Importing the Workflows](#importing-the-workflows).
-8. Secure the bare-metal webhook as described in [Securing the Bare-Metal Webhook](#securing-the-bare-metal-webhook).
+3. Import the packages and services modules in `configuration.nix`, passing your system username to the packages module as a curried argument:
+
+   ```nix
+   imports = [
+     (eggocado-d2v.nixosModules.packages { username = "yourusername"; })
+     eggocado-d2v.nixosModules.services
+   ];
+   ```
+
+4. On a machine with an NVIDIA GPU, select Kokoro-FastAPI's CUDA 12.6 build, also in `configuration.nix`:
+
+   ```nix
+   eggocado-d2v.kokoro.torchVariant = "gpu";
+   ```
+
+5. Switch your configuration:
+
+   ```bash
+   sudo nixos-rebuild switch
+   ```
+
+6. Continue with [Starting the Services](#starting-the-services).
 
 ## Windows
 
@@ -100,9 +116,7 @@ macOS (Apple Silicon), Linux/NixOS, and Windows through NixOS-WSL. Start with [m
 
 7. On Windows itself, clone this repo again to the same relative path under your Windows user profile: `C:\Users\<you>\Documents\GitHub\Eggocado-D2V`. Use this checkout to browse and edit the code; the distribution's checkout from step 4 is what the services run against.
 
-8. Install the CLI for the transcription engine you plan to use from [Transcription Engines](#transcription-engines) inside the distribution, or pull an Ollama model in PowerShell as shown in [Ollama](#ollama).
-
-9. Continue with [Importing the Workflows](#importing-the-workflows).
+8. Continue with [Starting the Services](#starting-the-services).
 
 Run the commands in the rest of this guide inside the distribution. From PowerShell, address the services as `127.0.0.1`, for example, `curl.exe http://127.0.0.1:5679/healthz`.
 
@@ -112,68 +126,9 @@ To update D2V's NixOS configuration later, run `git pull` in `~/Documents/GitHub
 sudo nixos-rebuild switch --flake /etc/nixos#eggocado-d2v
 ```
 
-## Prerequisites
-
-[macOS](#macos), [Linux/NixOS](#linuxnixos), and [Windows](#windows) above link to the relevant subsections below for implementation details and troubleshooting.
-
-### Docker
-Required to run the containerized services. See ["Get Docker"](https://docs.docker.com/get-started/get-docker/) for the current setup steps for your platform. Start Docker before proceeding.
-
-### ffmpeg and espeak-ng
-Required by the bare-metal n8n instance (video assembly) and Kokoro-FastAPI (fallback pronunciation for unknown words). See ["Download FFmpeg"](https://ffmpeg.org/download.html) and [espeak-ng](https://github.com/espeak-ng/espeak-ng) for the current install steps.
-
-### Ollama
-Optional: one of three transcription engines (see "Transcription engines" below). Skip this section entirely if you only plan to use Claude Code or Codex. If you do want a local model, any vision-capable Ollama model works, so pick whichever fits your hardware and documents.
-
-On NixOS, `nixosModules.packages` (see [Linux/NixOS](#linuxnixos) above) provides Ollama as a service that `d2v start` runs, listening on `http://127.0.0.1:11434`. On Windows, `configuration.winget` installs it (see [Windows](#windows) above). On macOS, `darwinModules.homebrew` installs the Ollama app and `d2v start` opens it. Elsewhere, download from https://ollama.com and run it yourself. Either way, pull a model, for example:
-
-```bash
-ollama pull gemma4:31b
-```
-
-Whichever models you've pulled are fetched live and offered in the engine/model dropdown at the start of each conversion.
-
-If you install Ollama, it must be running and listening on `http://127.0.0.1:11434` when the workflow executes.
-
-### Transcription Engines
-Page transcription can use any of three engines, selected at the start of each conversion (the first form field in the main workflow). Ollama (above) always works out of the box; the other two need their CLI installed and logged in once before they'll work:
-
-- **Local Ollama model**: covered by the Ollama section above.
-- **Claude Code**: see Claude Code's ["Quickstart"](https://code.claude.com/docs/en/quickstart) for the current install steps, then run `claude` once and follow the interactive login prompt. Needs a Claude subscription or API access.
-- **OpenAI Codex**: see ["Codex CLI"](https://learn.chatgpt.com/docs/codex/cli) for the current install steps, then run `codex login` once. Needs a ChatGPT Plus/Pro/Team/Enterprise plan or API access.
-
-Both CLIs cache their login after the first run, so this is a one-time step per machine. Available models for each engine are fetched live (same pattern as the Kokoro voice picker), so whatever your account has access to shows up in the model dropdown.
-
-### n8n (Bare-Metal)
-A second n8n instance runs directly on the host at port 5679, separate from the Docker one. This is what actually runs ffmpeg, calls Ollama's API, and shells out to the Claude Code/Codex CLIs, so it needs host access. See ["Host n8n"](https://docs.n8n.io/hosting/installation/) for the current method.
-
-Start it from the project directory so that relative paths (`temp/`, `output/`) resolve correctly:
-
-```bash
-cd /path/to/Eggocado-D2V
-N8N_PORT=5679 n8n start
-```
-
-This service is required to use D2V.
-
-### Kokoro-FastAPI (Native, for GPU Acceleration Where Available)
-Text-to-speech runs as a separate, native service on port 8881, so it can use the GPU where available, plus a CPU-only instance on port 8882 that the bare-metal n8n starts on demand through its `D2V_START_CPU_TTS_COMMAND` environment variable. Like bare-metal n8n, this service is required to use D2V. Kokoro selects MPS, CUDA, or CPU in that order of availability.
-
-On NixOS, for an NVIDIA GPU, set the CUDA 12.6 build in your configuration:
-
-```nix
-eggocado-d2v.kokoro.torchVariant = "gpu";
-```
-
 ## Docker Services
 
-The remaining services are defined in `docker-compose.yml` and start with:
-
-```bash
-docker compose up -d
-```
-
-This starts:
+`d2v start`, from [Starting the Services](#starting-the-services), also starts the services defined in `docker-compose.yml`:
 
 | Service | Port | Purpose |
 |---|---|---|
@@ -199,6 +154,36 @@ On Windows, run these in PowerShell or cmd, through the `d2v` command step 1 of 
 
 `d2v start` starts the services on request, and each one then restarts itself after a failure. `d2v status` reports each service as running or stopped. `d2v stop` stops them in reverse order, including the CPU-only Kokoro instance that bare-metal n8n starts when a conversion needs it. On macOS and WSL, the Docker services start through a launcher that waits until Docker Desktop answers.
 
+Continue with [Transcription Engines](#transcription-engines).
+
+## Transcription Engines
+
+Page transcription uses one of three engines, chosen at the start of each conversion. Set up at least one. Each engine's dropdown lists the models available to it. On Windows, run the Ollama command in PowerShell and the Claude Code and Codex commands inside the distribution.
+
+### Local Ollama Model
+
+1. Pull a vision-capable Ollama model, for example:
+
+   ```bash
+   ollama pull gemma4:31b
+   ```
+
+### Claude Code
+
+Needs a Claude subscription or API access.
+
+1. Install Claude Code following its [Quickstart](https://code.claude.com/docs/en/quickstart).
+2. Run `claude` and complete its login prompt.
+
+### OpenAI Codex
+
+Needs a ChatGPT Plus/Pro/Team/Enterprise plan or API access.
+
+1. Install Codex following [Codex CLI](https://learn.chatgpt.com/docs/codex/cli).
+2. Run `codex login`.
+
+Continue with [Importing the Workflows](#importing-the-workflows).
+
 ## Importing the Workflows
 
 1. Open Docker n8n at `http://localhost:5678`, complete the one-time owner account setup if prompted
@@ -217,7 +202,7 @@ The bare-metal instance runs arbitrary shell commands sent to it by the main wor
    - Save it (call it e.g. "D2V Webhook Shared Secret")
 2. Open each webhook trigger node in the bare-metal workflow (`Get Request for Assembling Clip`, `Receive Prompt`, `Receive TTS Request`, `Receive Claude Prompt`, `Receive Codex Prompt`, `Receive Ollama Models Request`, `Receive Codex Models Request`) and set **Authentication** to **Header Auth**, selecting the credential you just created.
 3. In the **main n8n** (`localhost:5678`), create a **matching** Header Auth credential with the **same header name and value** as step 1.
-4. Attach that credential to every node that calls the bare-metal instance: `Request Image Transcription`, `Request Clip Assembly`, `Request Final Video Assembly`, `Request TTS with Timestamps`, `Knit Images`, `Knit Transcriptions`, `Ensure Base Folders Exist`, `Ensure Document Folder Exists`, `Ensure Output Folder Exists`, `Ensure Sample Folder Exists`, `Ensure Job Folders Exist`, `Fetch Ollama Models`, `Fetch Codex Models`, `Detect Video Encoder Support`, `Read Platform Default Acceleration`, `Start CPU Text-to-Speech When Selected`, `Start CPU Text-to-Speech for Voice List`, `Stop CPU Text-to-Speech When Selected`, `Unload Ollama Model After CPU Conversion`, `Check Job State`, `Record Failure and Stop CPU Text-to-Speech`, `List Started Jobs`. Also attach it to `Check Started Job Status`, which calls the main workflow's own status endpoint. For each, set the node's **Authentication** to **Generic Credential Type → Header Auth** and pick the credential. (`Fetch Claude Models` calls `endoflife.date`'s public API directly.) Also pick it in the main workflow's two webhook triggers, `Receive Headless API Request` and `Receive Status Check Request`, which check the same header on headless API requests. The imported nodes already have their authentication set, and n8n selects the credential as you open each node when it is the only Header Auth credential.
+4. Attach that credential to every node that calls the bare-metal instance: `Request Image Transcription`, `Request Clip Assembly`, `Request Final Video Assembly`, `Request TTS with Timestamps`, `Knit Images`, `Knit Transcriptions`, `Ensure Base Folders Exist`, `Ensure Document Folder Exists`, `Ensure Output Folder Exists`, `Ensure Sample Folder Exists`, `Ensure Job Folders Exist`, `Ensure Windows Shortcuts Exist`, `Fetch Ollama Models`, `Fetch Codex Models`, `Detect Video Encoder Support`, `Start CPU Text-to-Speech When Selected`, `Start CPU Text-to-Speech for Voice List`, `Stop CPU Text-to-Speech When Selected`, `Unload Ollama Model After CPU Conversion`, `Check Job State`, `Record Failure and Stop CPU Text-to-Speech`, `List Started Jobs`. Also attach it to `Check Started Job Status`, which calls the main workflow's own status endpoint. For each, set the node's **Authentication** to **Generic Credential Type → Header Auth** and pick the credential. (`Fetch Claude Models` calls `endoflife.date`'s public API directly.) Also pick it in the main workflow's two webhook triggers, `Receive Headless API Request` and `Receive Status Check Request`, which check the same header on headless API requests. The imported nodes already have their authentication set, and n8n selects the credential as you open each node when it is the only Header Auth credential.
 5. Save and publish both workflows.
 6. Open the main workflow's **Settings** and set **Error Workflow** to `d2v-workflow-main` itself. When a conversion fails, its `Conversion Failed` trigger marks the job as `failed` for the status endpoint and stops the CPU Kokoro-FastAPI instance. When n8n starts, its `n8n Instance Started` trigger does the same for every job that was still running when n8n stopped.
 
@@ -239,7 +224,7 @@ curl -X GET http://localhost:5679/webhook/clip \
 Check that all services are reachable before running:
 
 ```bash
-curl http://localhost:11434/api/tags          # Ollama (only if you installed it)
+curl http://localhost:11434/api/tags          # Ollama
 curl http://localhost:8080                    # Stirling PDF
 curl http://localhost:8881/v1/audio/voices    # Kokoro-FastAPI
 curl http://localhost:8765/health             # NeMo normalizer

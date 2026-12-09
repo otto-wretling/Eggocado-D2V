@@ -196,7 +196,7 @@ let
       };
     };
 
-  linuxUserServices = { lib, pkgs, cfg, userExecutableDirectories, acceleratorLibraryDirectories ? [ ] }:
+  linuxUserServices = { lib, pkgs, cfg, acceleratorLibraryDirectories ? [ ] }:
     let
       kokoro = kokoroFor pkgs.stdenv.hostPlatform.system cfg.kokoro.torchVariant;
       sharedServices = shared.services {
@@ -208,14 +208,13 @@ let
       };
       kokoroStateDirectory = "${cfg.homeDirectory}/.local/state/eggocado-d2v";
       cpuKokoroUnit = "${userServiceUnits.cpuKokoro}.service";
-      executableSearchPath = lib.concatStringsSep ":" (
-        userExecutableDirectories
-        ++ [
-          "/etc/profiles/per-user/${cfg.user}/bin"
-          "/run/current-system/sw/bin"
-          "/run/wrappers/bin"
-        ]
-      );
+      executableSearchPath = lib.concatStringsSep ":" [
+        "${cfg.homeDirectory}/${npmGlobalPrefixFolder}/bin"
+        "${cfg.homeDirectory}/${shared.userExecutablesFolderName}"
+        "/etc/profiles/per-user/${cfg.user}/bin"
+        "/run/current-system/sw/bin"
+        "/run/wrappers/bin"
+      ];
       acceleratorLibraryEnvironment = lib.optionalAttrs (acceleratorLibraryDirectories != [ ]) {
         LD_LIBRARY_PATH = lib.concatStringsSep ":" acceleratorLibraryDirectories;
       };
@@ -265,9 +264,24 @@ let
         };
       };
     };
+
+  systemdUserServicesFor = { lib, utils, cfg, services, commandFor ? (unit: service: service.command) }:
+    lib.mapAttrs
+      (unit: service: {
+        inherit (service) description;
+        environment = service.environment // lib.optionalAttrs (service.environment ? PATH) {
+          PATH = lib.mkForce service.environment.PATH;
+        };
+        unitConfig.ConditionUser = cfg.user;
+        serviceConfig = restartPolicy // {
+          ExecStart = utils.escapeSystemdExecArgs (commandFor unit service);
+          WorkingDirectory = service.workingDirectory;
+        };
+      })
+      services;
 in
 {
-  inherit kokoroFor linuxHost linuxUserServices npmGlobalPrefixFolder restartPolicy systemdUserControls userServiceUnits;
+  inherit kokoroFor linuxHost linuxUserServices systemdUserControls systemdUserServicesFor userServiceUnits;
 
   packages = { username }: { lib, ... }: {
     imports = [ linuxHost ];
@@ -291,17 +305,9 @@ in
     virtualisation.docker.enable = true;
   };
 
-  services = { config, lib, pkgs, ... }:
+  services = { config, lib, pkgs, utils, ... }:
     let
       cfg = config.eggocado-d2v;
-      userServices = linuxUserServices {
-        inherit lib pkgs cfg;
-        userExecutableDirectories = map
-          (path: lib.replaceStrings [ "$HOME" ] [ config.home.homeDirectory ] path)
-          config.home.sessionPath;
-      };
-      systemdEnvironmentAssignment = name: value:
-        if lib.hasInfix " " value then ''"${name}=${value}"'' else "${name}=${value}";
       serviceControlOverrides = {
         ollama = ollamaSystemControls;
         dockerServices = shared.dockerComposeControls {
@@ -311,50 +317,17 @@ in
       };
     in
     {
-      imports = [ shared.options linuxOptions ];
+      environment.systemPackages = [
+        (shared.d2vCommand {
+          inherit lib pkgs;
+          controlsFor = service:
+            serviceControlOverrides.${service.key} or (systemdUserControls service);
+        })
+      ];
 
-      options.local.mcp.servers = lib.mkOption {
-        default = { };
-        description = "Tool-neutral registry of MCP servers, keyed by name.";
-        type = lib.types.attrsOf (
-          lib.types.submodule {
-            options.url = lib.mkOption {
-              type = lib.types.str;
-              description = "The MCP server's HTTP endpoint.";
-            };
-          }
-        );
-      };
-
-      config = {
-        eggocado-d2v = {
-          user = lib.mkDefault config.home.username;
-          homeDirectory = lib.mkDefault config.home.homeDirectory;
-        };
-
-        home.packages = [
-          (shared.d2vCommand {
-            inherit lib pkgs;
-            controlsFor = service:
-              serviceControlOverrides.${service.key} or (systemdUserControls service);
-          })
-        ];
-
-        local.mcp.servers = {
-          n8n-baremetal.url = "http://localhost:${toString userServices.ports.n8n}/mcp-server/http";
-          n8n-d2v.url = "http://localhost:${toString userServices.ports.mainN8n}/mcp-server/http";
-        };
-
-        systemd.user.services = lib.mapAttrs
-          (_: service: {
-            Unit.Description = service.description;
-            Service = restartPolicy // {
-              Environment = lib.mapAttrsToList systemdEnvironmentAssignment service.environment;
-              ExecStart = lib.concatStringsSep " " service.command;
-              WorkingDirectory = service.workingDirectory;
-            };
-          })
-          userServices.services;
+      systemd.user.services = systemdUserServicesFor {
+        inherit lib utils cfg;
+        services = (linuxUserServices { inherit lib pkgs cfg; }).services;
       };
     };
 }

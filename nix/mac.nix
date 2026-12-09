@@ -9,7 +9,6 @@ let
   launchctl = "/bin/launchctl";
   launchdUserDomain = "gui/$(id -u)";
   launchctlRunningField = "PID";
-  userExecutablesFolderName = ".local/bin";
   logDirectory = "/tmp";
   dockerPollIntervalSeconds = 5;
   dockerComposeRetryDelaySeconds = 60;
@@ -60,7 +59,7 @@ in
       cfg = config.eggocado-d2v;
       hostSearchPath = lib.concatStringsSep ":" [
         "${homebrewPrefix}/bin"
-        "${cfg.homeDirectory}/${userExecutablesFolderName}"
+        "${cfg.homeDirectory}/${shared.userExecutablesFolderName}"
         "/nix/var/nix/profiles/system/sw/bin"
         "/usr/bin"
         "/bin"

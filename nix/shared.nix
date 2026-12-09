@@ -11,6 +11,8 @@ let
 
   repositoriesFolderName = "Documents/GitHub";
 
+  userExecutablesFolderName = ".local/bin";
+
   projectFolderName = "Eggocado-D2V";
 
   bareMetalN8nFolderName = ".n8n-d2v-baremetal";
@@ -166,5 +168,5 @@ let
     };
 in
 {
-  inherit absolutePath d2vCommand dockerComposeControls hostToolNames isAllowedUnfree n8nServerCommand options repositoriesFolderName restartDelaySeconds services;
+  inherit absolutePath d2vCommand dockerComposeControls hostToolNames isAllowedUnfree n8nServerCommand options repositoriesFolderName restartDelaySeconds services userExecutablesFolderName;
 }

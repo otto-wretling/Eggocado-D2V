@@ -24,7 +24,6 @@ let
   };
   linuxUserServices = nixos.linuxUserServices {
     inherit lib pkgs cfg;
-    userExecutableDirectories = [ "${cfg.homeDirectory}/${nixos.npmGlobalPrefixFolder}/bin" ];
     acceleratorLibraryDirectories = [ "/run/opengl-driver/lib" ];
   };
   windowsPowerShellCommand = "powershell.exe";
@@ -83,22 +82,13 @@ in
       })
     ];
 
-    systemd.user.services = lib.mapAttrs
-      (unit: service: {
-        inherit (service) description;
-        environment = service.environment // lib.optionalAttrs (service.environment ? PATH) {
-          PATH = lib.mkForce service.environment.PATH;
-        };
-        unitConfig.ConditionUser = cfg.user;
-        serviceConfig = nixos.restartPolicy // {
-          ExecStart = utils.escapeSystemdExecArgs (
-            lib.optional (unit == nixos.userServiceUnits.n8n) (lib.getExe runWithWindowsInteropPath)
-            ++ service.command
-          );
-          WorkingDirectory = service.workingDirectory;
-        };
-      })
-      linuxUserServices.services // {
+    systemd.user.services = nixos.systemdUserServicesFor {
+      inherit lib utils cfg;
+      services = linuxUserServices.services;
+      commandFor = unit: service:
+        lib.optional (unit == nixos.userServiceUnits.n8n) (lib.getExe runWithWindowsInteropPath)
+        ++ service.command;
+    } // {
       ${nixos.userServiceUnits.dockerServices} = {
         description = "Eggocado D2V Docker Compose services on Docker Desktop";
         unitConfig = {
