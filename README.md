@@ -271,7 +271,7 @@ Tests run one at a time, enforced via that directory's own `.cargo/config.toml`,
 |---|---|---|---|
 | Docker n8n | `5678` | Docker | Main workflow: PDF to images, orchestrating everything |
 | stirling-pdf | `8080` | Docker | Converts PDF pages to PNG images |
-| nemo-normalizer | `8765` | Docker | Normalizes transcribed text for speech |
+| nemo-normalizer | `8765` | Docker | Normalizes transcribed text for speech with NeMo text processing, from an image built locally from `./nemo-normalizer/` the first time the Docker services start, which takes several minutes |
 | Bare-metal n8n | `5679` | Host process | Runs ffmpeg, shells out to the Claude Code/Codex CLIs, manages job folders, starts and stops the CPU Kokoro-FastAPI instance, and calls Ollama, directly on the host so these can use the GPU and the CLIs' own host-level logins |
 | Kokoro-FastAPI | `8881` | Host process | Text-to-speech, running natively: Apple Silicon GPU (MPS) acceleration on macOS, NVIDIA GPU (CUDA) acceleration on Linux and Windows when `torchVariant = "gpu"` is set, CPU inference on every other GPU and when `torchVariant` is left as `"cpu"` |
 | Kokoro-FastAPI (CPU) | `8882` | Host process | Text-to-speech on the CPU, started for conversions that run on the CPU and stopped after the final video |
@@ -280,6 +280,8 @@ Tests run one at a time, enforced via that directory's own `.cargo/config.toml`,
 On Windows, every "Docker" and "Host process" component above runs inside the NixOS-WSL distribution, except Ollama: it's a native Windows installation that `d2v`, running inside the distribution, starts and stops.
 
 Claude Code and Codex run as CLI calls from bare-metal n8n, authenticated via each CLI's own cached host-level login.
+
+The Docker n8n service's `D2V_` environment variables in `docker-compose.yml` define the settings every workflow node shares: the project directory, the `temp` and `output` folder names, the command timeouts, and the addresses and ports of bare-metal n8n and the services the status endpoint health-checks. `N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"` lets workflow expressions read them through `$env`.
 
 The Docker/host-process split exists because GPU-accelerated tools (ffmpeg hardware encoding, Ollama, Kokoro) need direct host GPU access, only available outside Docker. As much as possible (PDF rendering, text normalization, orchestration) stays in the easy-to-set-up Docker stack. Only the pieces that need the GPU run on the host.
 

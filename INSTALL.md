@@ -5,7 +5,6 @@ macOS (Apple Silicon), Linux/NixOS, and Windows through NixOS-WSL. Start with [m
 - [macOS](#macos)
 - [Linux/NixOS](#linuxnixos)
 - [Windows](#windows)
-- [Docker Services](#docker-services)
 - [Starting the Services](#starting-the-services)
 - [Transcription Engines](#transcription-engines)
   - [Local Ollama Model](#local-ollama-model)
@@ -122,23 +121,9 @@ macOS (Apple Silicon), Linux/NixOS, and Windows through NixOS-WSL. Start with [m
 
 9. Continue with [Starting the Services](#starting-the-services).
 
-## Docker Services
-
-`d2v start`, from [Starting the Services](#starting-the-services), also starts the services defined in `docker-compose.yml`:
-
-| Service | Port | Purpose |
-|---|---|---|
-| n8n | 5678 | Main orchestration workflow |
-| stirling-pdf | 8080 | Converts PDF pages to PNG images |
-| nemo-normalizer | 8765 | Text normalization for TTS (NeMo, built locally) |
-
-The nemo-normalizer image is built from `./nemo-normalizer/` on first run. This takes several minutes as it installs NeMo text processing dependencies inside the container.
-
-The n8n service's `D2V_` environment variables in `docker-compose.yml` define the settings every workflow node shares: the project directory, the `temp` and `output` folder names, the command timeouts, and the addresses and ports of bare-metal n8n and the services the status endpoint health-checks. `N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"` lets workflow expressions read them through `$env`.
-
 ## Starting the Services
 
-`darwinModules.services`, `nixosModules.services`, and `nixosModules.wsl` provide one command, `d2v`, that controls Kokoro-FastAPI, bare-metal n8n, and the [Docker services](#docker-services) together. It also controls Ollama, which listens on `http://127.0.0.1:11434` (`d2v start` starts it and `d2v stop` leaves it running):
+`darwinModules.services`, `nixosModules.services`, and `nixosModules.wsl` provide one command, `d2v`, that controls Kokoro-FastAPI, bare-metal n8n, and the [Docker services](README.md#architecture) together. It also controls Ollama, which listens on `http://127.0.0.1:11434` (`d2v start` starts it and `d2v stop` leaves it running):
 
 ```bash
 d2v start
