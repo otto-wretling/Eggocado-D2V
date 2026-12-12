@@ -10,7 +10,7 @@ git pull
 
 ## Nix-Managed Dependencies (NixOS, macOS, WSL)
 
-On NixOS, macOS, and WSL, your system config imports this repo's flake modules (`nixosModules.packages`, `nixosModules.services`, `nixosModules.wsl`, `darwinModules.homebrew`, `darwinModules.packages`, `darwinModules.services`) through a `path:` flake input pointing at your checkout. A system rebuild (`sudo nixos-rebuild switch` or `sudo darwin-rebuild switch`) reads the checkout's current contents, so it picks up every change `git pull` brought in. Inside the WSL distribution, that rebuild is:
+On NixOS, macOS, and WSL, your system config imports this repo's flake modules (`nixosModules.packages`, `nixosModules.services`, `nixosModules.wsl`, `darwinModules.homebrew`, `darwinModules.packages`, `darwinModules.services`) through a `path:` flake input pointing at your checkout. A system rebuild (`sudo nixos-rebuild switch` or `sudo darwin-rebuild switch`) reads the checkout's current contents, so it picks up every change `git pull` brought in. Inside the WSL distribution, run `git pull` in `~/Documents/GitHub/Eggocado-D2V`, then rebuild with:
 
 ```bash
 sudo nixos-rebuild switch --flake /etc/nixos#eggocado-d2v

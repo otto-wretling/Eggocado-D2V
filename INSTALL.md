@@ -123,13 +123,6 @@ macOS (Apple Silicon), Linux/NixOS, and Windows through NixOS-WSL. Start with [m
 9. Continue with [Starting the Services](#starting-the-services).
 
 Run the commands in the rest of this guide inside the distribution. From PowerShell, address the services as `127.0.0.1`, for example, `curl.exe http://127.0.0.1:5679/healthz`.
-
-To update D2V's NixOS configuration later, run `git pull` in `~/Documents/GitHub/Eggocado-D2V`, then run inside the distribution:
-
-```bash
-sudo nixos-rebuild switch --flake /etc/nixos#eggocado-d2v
-```
-
 ## Docker Services
 
 `d2v start`, from [Starting the Services](#starting-the-services), also starts the services defined in `docker-compose.yml`:
