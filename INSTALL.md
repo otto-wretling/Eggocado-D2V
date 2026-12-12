@@ -98,25 +98,29 @@ macOS (Apple Silicon), Linux/NixOS, and Windows through NixOS-WSL. Start with [m
    git clone https://github.com/otto-wretling/Eggocado-D2V.git ~/Documents/GitHub/Eggocado-D2V
    ```
 
-5. Replace `/etc/nixos` with this repo's NixOS-WSL template and build it:
+5. Replace `/etc/nixos` with this repo's NixOS-WSL template:
 
    ```bash
    sudo mv /etc/nixos /etc/nixos.original
    sudo mkdir /etc/nixos
    cd /etc/nixos
    sudo nix --extra-experimental-features 'nix-command flakes' flake init -t ~/Documents/GitHub/Eggocado-D2V#wsl
+   ```
+   - The template's `/etc/nixos/configuration.nix` sets `wsl.defaultUser = "nixos";`, NixOS-WSL's default user. If your distribution uses a different username, replace `"nixos"` in that line with your username, for example `wsl.defaultUser = "alice";`.
+   - On a machine with a CPU only, add `eggocado-d2v.kokoro.torchVariant = "cpu";` on its own line inside the braces of the same `/etc/nixos/configuration.nix`, below the `wsl.defaultUser` line, for a smaller Kokoro-FastAPI environment.
+
+6. Switch to the new configuration:
+
+   ```bash
    sudo nixos-rebuild switch --flake /etc/nixos#eggocado-d2v
    ```
 
-> [!NOTE]
-> The template's `configuration.nix` sets `wsl.defaultUser = "nixos"`, NixOS-WSL's default user. If your distribution uses a different username, set it there before running `nixos-rebuild`. On a machine with a CPU only, also set `eggocado-d2v.kokoro.torchVariant = "cpu";` there for a smaller Kokoro-FastAPI environment.
-
-6. In Docker Desktop, open **Settings > Resources > WSL Integration**, turn on the NixOS-WSL distribution, and select **Apply**. See [Docker Desktop WSL 2 backend on Windows](https://docs.docker.com/desktop/features/wsl/) for details. Once integration is on, `/usr/bin/docker` exists inside the distribution.
+7. In Docker Desktop, open **Settings > Resources > WSL Integration**, turn on the NixOS-WSL distribution, and select **Apply**. See [Docker Desktop WSL 2 backend on Windows](https://docs.docker.com/desktop/features/wsl/) for details. Once integration is on, `/usr/bin/docker` exists inside the distribution.
    - If `/usr/bin/docker` is still missing a minute later, follow [Docker Desktop: "WSL integration with distro unexpectedly stopped"](#docker-desktop-wsl-integration-with-distro-unexpectedly-stopped).
 
-7. On Windows itself, clone this repo again to the same relative path under your Windows user profile: `C:\Users\<you>\Documents\GitHub\Eggocado-D2V`. Use this checkout to browse and edit the code; the distribution's checkout from step 4 is what the services run against.
+8. On Windows itself, clone this repo again to the same relative path under your Windows user profile: `C:\Users\<you>\Documents\GitHub\Eggocado-D2V`. Use this checkout to browse and edit the code; the distribution's checkout from step 4 is what the services run against.
 
-8. Continue with [Starting the Services](#starting-the-services).
+9. Continue with [Starting the Services](#starting-the-services).
 
 Run the commands in the rest of this guide inside the distribution. From PowerShell, address the services as `127.0.0.1`, for example, `curl.exe http://127.0.0.1:5679/healthz`.
 
