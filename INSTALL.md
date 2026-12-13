@@ -141,13 +141,11 @@ Page transcription uses one of three engines, chosen at the start of each conver
 
 ### Local Ollama Model
 
-1. Pull a vision-capable Ollama model, for example:
+1. Pull a vision-capable Ollama model, in a terminal on macOS and NixOS or in PowerShell on Windows, for example:
 
    ```bash
    ollama pull gemma4:31b
    ```
-
-   - On Windows, run this in PowerShell.
 
 ### Claude Code
 
