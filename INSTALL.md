@@ -147,6 +147,8 @@ Page transcription uses one of three engines, chosen at the start of each conver
    ollama pull gemma4:31b
    ```
 
+   - On Windows, run this in PowerShell.
+
 ### Claude Code
 
 Needs a Claude subscription or API access.
