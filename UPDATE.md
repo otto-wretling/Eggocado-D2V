@@ -42,4 +42,4 @@ Only needed when `d2v-workflow-main.json` or `d2v-workflow-bare-metal-services.j
 
 If publishing fails with a webhook path conflict even though the old workflow is archived and inactive: archiving and deactivating aren't enough to clear n8n's webhook-path registration for the old workflow. Go back to the archived workflow's **⋯** menu and **Delete** it (now a permanent action, unlike archiving) — that clears the stale registration, and the new workflow will publish.
 
-Re-check [Securing the Bare-Metal Webhook](INSTALL.md#securing-the-bare-metal-webhook) if the new JSON added nodes that call across instances; newly added nodes need their Header Auth credential attached same as during initial install.
+Re-check [Docker n8n Setup](INSTALL.md#docker-n8n-setup) if the new JSON added nodes that call across instances; newly added nodes need their Header Auth credential attached same as during initial install.

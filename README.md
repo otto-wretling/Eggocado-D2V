@@ -104,7 +104,7 @@ Every mode is also reachable over HTTP, for scripting or automation, without the
 | `/webhook/d2v-headless` | POST | Validates the request, then either starts a job and returns `{jobId, mode, executionId}` once the job has written its `output/<jobId>/.started` marker, returns `400` with `{error}` if a required parameter is missing or invalid, or returns `500` if the job fails before writing that marker. The job keeps running in the background |
 | `/webhook/d2v-headless-status?jobId=...` | GET | Polls a job, returning `{jobId, status}`, where `status` is `not_found`, `processing`, `done`, or `failed` (with a `message` field) |
 
-Both endpoints require the same `x-webhook-secret` header value as the one set up in [INSTALL.md](INSTALL.md#securing-the-bare-metal-webhook) (Docker n8n's own Header Auth credential, reused here). A start request is `multipart/form-data`. The returned `jobId` is the document name, slugified, except Sample Video mode, which uses `sample-<n8n execution id>`.
+Both endpoints require the same `x-webhook-secret` header value as the one set up in [INSTALL.md](INSTALL.md#bare-metal-n8n-setup) (Docker n8n's own Header Auth credential, reused here). A start request is `multipart/form-data`. The returned `jobId` is the document name, slugified, except Sample Video mode, which uses `sample-<n8n execution id>`.
 
 All required parameters are checked before the job starts: if one is missing or invalid, the POST call itself returns `400` with `{error: "<message>"}` and no job is created. A few checks can only be evaluated after the job starts (e.g., `document` naming something that was never converted, or `overwrite` being needed); those still surface asynchronously as a `failed` status.
 

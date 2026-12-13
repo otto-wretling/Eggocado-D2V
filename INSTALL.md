@@ -10,8 +10,8 @@ macOS (Apple Silicon), Linux/NixOS, and Windows through NixOS-WSL. Start with [m
   - [Local Ollama Model](#local-ollama-model)
   - [Claude Code](#claude-code)
   - [OpenAI Codex](#openai-codex)
-- [Importing the Workflows](#importing-the-workflows)
-- [Securing the Bare-Metal Webhook](#securing-the-bare-metal-webhook)
+- [Bare-Metal n8n Setup](#bare-metal-n8n-setup)
+- [Docker n8n Setup](#docker-n8n-setup)
 - [Verification](#verification)
 - [Troubleshooting](#troubleshooting)
   - [Docker Desktop: "WSL integration with distro unexpectedly stopped"](#docker-desktop-wsl-integration-with-distro-unexpectedly-stopped)
@@ -161,46 +161,53 @@ Needs a ChatGPT Plus/Pro/Team/Enterprise plan or API access.
 1. Install Codex, in a terminal on macOS and NixOS or in PowerShell on Windows after running `wsl -d NixOS`, following [Codex CLI](https://learn.chatgpt.com/docs/codex/cli).
 2. Run `codex login`, in a terminal on macOS and NixOS or in PowerShell on Windows after running `wsl -d NixOS`.
 
-Continue with [Importing the Workflows](#importing-the-workflows).
+Continue with [Bare-Metal n8n Setup](#bare-metal-n8n-setup).
 
-## Importing the Workflows
+## Bare-Metal n8n Setup
+
+1. Open bare-metal n8n at `http://localhost:5679`.
+2. Complete its one-time owner account setup.
+3. Generate a secret for the webhooks between the two n8n instances:
+
+   ```bash
+   openssl rand -hex 24
+   ```
+
+4. Go to **Credentials → Create credential → Header Auth** and create a credential named `D2V Webhook Shared Secret` with these values:
+   - **Name**: `X-Webhook-Secret`
+   - **Value**: the secret from step 3
+5. Import `d2v-workflow-bare-metal-services.json` following n8n's [Export and import](https://docs.n8n.io/workflows/export-import/) guide.
+6. Save the workflow.
+7. Publish the workflow.
+8. Check that a request without the secret returns `403`:
+
+   ```bash
+   curl -X GET http://localhost:5679/webhook/clip -d '{"command":"echo test"}'
+   ```
+
+9. Check that a request with the secret returns `200`:
+
+   ```bash
+   curl -X GET http://localhost:5679/webhook/clip \
+     -H "Content-Type: application/json" \
+     -H "X-Webhook-Secret: <your secret>" \
+     -d '{"command":"echo test"}'
+   ```
+
+10. Continue with [Docker n8n Setup](#docker-n8n-setup).
+
+## Docker n8n Setup
 
 1. Open Docker n8n at `http://localhost:5678`.
 2. Complete the one-time owner account setup if prompted.
-3. Import `d2v-workflow-main.json` following n8n's [Export and import](https://docs.n8n.io/workflows/export-import/) guide.
-4. Save the workflow.
-5. Open bare-metal n8n at `http://localhost:5679`.
-6. Complete its own one-time owner account setup.
-7. Import `d2v-workflow-bare-metal-services.json` following the same guide.
-8. Save the workflow.
-9. Continue with [Securing the Bare-Metal Webhook](#securing-the-bare-metal-webhook).
-
-## Securing the Bare-Metal Webhook
-
-The bare-metal n8n instance runs arbitrary shell commands sent to it by `d2v-workflow-main` in Docker n8n, so both sides need a shared secret before anything will work. Without it, every call from `d2v-workflow-main` to `d2v-workflow-bare-metal-services` is rejected with a 403.
-
-1. In the **bare-metal n8n** (`localhost:5679`), go to **Credentials → Create credential → Header Auth**. Set:
-   - **Name** (the header name): `X-Webhook-Secret`
-   - **Value**: any long random string (generate one with `openssl rand -hex 24`)
-   - Save it (call it e.g. "D2V Webhook Shared Secret")
-2. Open each webhook trigger node in `d2v-workflow-bare-metal-services` (`Get Request for Assembling Clip`, `Receive Prompt`, `Receive TTS Request`, `Receive Claude Prompt`, `Receive Codex Prompt`, `Receive Ollama Models Request`, `Receive Codex Models Request`) and set **Authentication** to **Header Auth**, selecting the credential you just created.
-3. In **Docker n8n** (`localhost:5678`), create a **matching** Header Auth credential with the **same header name and value** as step 1.
-4. In `d2v-workflow-main`, attach that credential to every node that calls bare-metal n8n: `Request Image Transcription`, `Request Clip Assembly`, `Request Final Video Assembly`, `Request TTS with Timestamps`, `Knit Images`, `Knit Transcriptions`, `Ensure Base Folders Exist`, `Ensure Document Folder Exists`, `Ensure Output Folder Exists`, `Ensure Sample Folder Exists`, `Ensure Job Folders Exist`, `Ensure Windows Shortcuts Exist`, `Fetch Ollama Models`, `Fetch Codex Models`, `Detect Video Encoder Support`, `Start CPU Text-to-Speech When Selected`, `Start CPU Text-to-Speech for Voice List`, `Stop CPU Text-to-Speech When Selected`, `Unload Ollama Model After CPU Conversion`, `Check Job State`, `Record Failure and Stop CPU Text-to-Speech`, `List Started Jobs`. Also attach it to `Check Started Job Status`, which calls `d2v-workflow-main`'s own status endpoint. For each, set the node's **Authentication** to **Generic Credential Type → Header Auth** and pick the credential. (`Fetch Claude Models` calls `endoflife.date`'s public API directly.) Also pick it in `d2v-workflow-main`'s two webhook triggers, `Receive Headless API Request` and `Receive Status Check Request`, which check the same header on headless API requests. The imported nodes already have their authentication set, and n8n selects the credential as you open each node when it is the only Header Auth credential.
-5. Save and publish both workflows.
-6. Open `d2v-workflow-main`'s **Settings** and set **Error Workflow** to `d2v-workflow-main` itself. When a conversion fails, its `Conversion Failed` trigger marks the job as `failed` for the status endpoint and stops the CPU Kokoro-FastAPI instance. When n8n starts, its `n8n Instance Started` trigger does the same for every job that was still running when n8n stopped.
-
-Verify it's working:
-
-```bash
-# Without the secret, should return 403
-curl -X GET http://localhost:5679/webhook/clip -d '{"command":"echo test"}'
-
-# With the secret, should return 200
-curl -X GET http://localhost:5679/webhook/clip \
-  -H "Content-Type: application/json" \
-  -H "X-Webhook-Secret: <your secret value>" \
-  -d '{"command":"echo test"}'
-```
+3. Go to **Credentials → Create credential → Header Auth** and create a credential named `D2V Webhook Shared Secret` with the same values as in bare-metal n8n:
+   - **Name**: `X-Webhook-Secret`
+   - **Value**: the secret from step 3 of [Bare-Metal n8n Setup](#bare-metal-n8n-setup)
+4. Import `d2v-workflow-main.json` following n8n's [Export and import](https://docs.n8n.io/workflows/export-import/) guide.
+5. Open each of these nodes in `d2v-workflow-main` and check that **Header Auth** shows `D2V Webhook Shared Secret`: `Request Image Transcription`, `Request Clip Assembly`, `Request Final Video Assembly`, `Request TTS with Timestamps`, `Knit Images`, `Knit Transcriptions`, `Ensure Base Folders Exist`, `Ensure Document Folder Exists`, `Ensure Output Folder Exists`, `Ensure Sample Folder Exists`, `Ensure Job Folders Exist`, `Ensure Windows Shortcuts Exist`, `Fetch Ollama Models`, `Fetch Codex Models`, `Detect Video Encoder Support`, `Start CPU Text-to-Speech When Selected`, `Start CPU Text-to-Speech for Voice List`, `Stop CPU Text-to-Speech When Selected`, `Unload Ollama Model After CPU Conversion`, `Check Job State`, `Record Failure and Stop CPU Text-to-Speech`, `List Started Jobs`, `Check Started Job Status`.
+6. Save the workflow.
+7. Open the workflow's **Settings** and set **Error Workflow** to `d2v-workflow-main`.
+8. Publish the workflow.
 
 ## Verification
 
