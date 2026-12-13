@@ -165,11 +165,15 @@ Continue with [Importing the Workflows](#importing-the-workflows).
 
 ## Importing the Workflows
 
-1. Open Docker n8n at `http://localhost:5678`, complete the one-time owner account setup if prompted
-2. Import `d2v-workflow-main.json` and save it
-3. Open bare-metal n8n at `http://localhost:5679`, complete its own one-time owner account setup
-4. Import `d2v-workflow-bare-metal-services.json` and save it
-5. Continue with [Securing the bare-metal webhook](#securing-the-bare-metal-webhook), which ends with publishing both workflows. n8n publishes a workflow once every node has its credential.
+1. Open Docker n8n at `http://localhost:5678`.
+2. Complete the one-time owner account setup if prompted.
+3. Import `d2v-workflow-main.json` following n8n's [Export and import](https://docs.n8n.io/workflows/export-import/) guide.
+4. Save the workflow.
+5. Open bare-metal n8n at `http://localhost:5679`.
+6. Complete its own one-time owner account setup.
+7. Import `d2v-workflow-bare-metal-services.json` following the same guide.
+8. Save the workflow.
+9. Continue with [Securing the bare-metal webhook](#securing-the-bare-metal-webhook), which ends with publishing both workflows. n8n publishes a workflow once every node has its credential.
 
 ## Securing the Bare-Metal Webhook
 
