@@ -131,8 +131,6 @@ d2v status
 d2v stop
 ```
 
-On Windows, run these in PowerShell or cmd, through the `d2v` command step 1 of [Windows](#windows) installs, or inside the distribution.
-
 `d2v start` starts the services on request, and each one then restarts itself after a failure. `d2v status` reports each service as running or stopped. `d2v stop` stops them in reverse order, including the CPU-only Kokoro instance that bare-metal n8n starts when a conversion needs it. On macOS and WSL, the Docker services start through a launcher that waits until Docker Desktop answers.
 
 Continue with [Transcription Engines](#transcription-engines).
