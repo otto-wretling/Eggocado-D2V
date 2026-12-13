@@ -104,7 +104,7 @@ Every mode is also reachable over HTTP, for scripting or automation, without the
 | `/webhook/d2v-headless` | POST | Validates the request, then either starts a job and returns `{jobId, mode, executionId}` once the job has written its `output/<jobId>/.started` marker, returns `400` with `{error}` if a required parameter is missing or invalid, or returns `500` if the job fails before writing that marker. The job keeps running in the background |
 | `/webhook/d2v-headless-status?jobId=...` | GET | Polls a job, returning `{jobId, status}`, where `status` is `not_found`, `processing`, `done`, or `failed` (with a `message` field) |
 
-Both endpoints require the same `x-webhook-secret` header value as the one set up in [INSTALL.md](INSTALL.md#securing-the-bare-metal-webhook) (the main n8n instance's own Header Auth credential, reused here). A start request is `multipart/form-data`. The returned `jobId` is the document name, slugified, except Sample Video mode, which uses `sample-<n8n execution id>`.
+Both endpoints require the same `x-webhook-secret` header value as the one set up in [INSTALL.md](INSTALL.md#securing-the-bare-metal-webhook) (Docker n8n's own Header Auth credential, reused here). A start request is `multipart/form-data`. The returned `jobId` is the document name, slugified, except Sample Video mode, which uses `sample-<n8n execution id>`.
 
 All required parameters are checked before the job starts: if one is missing or invalid, the POST call itself returns `400` with `{error: "<message>"}` and no job is created. A few checks can only be evaluated after the job starts (e.g., `document` naming something that was never converted, or `overwrite` being needed); those still surface asynchronously as a `failed` status.
 
@@ -238,7 +238,7 @@ curl "$D2V_BASE_URL/webhook/d2v-headless-status?jobId=my-document" \
 {"jobId": "my-document", "status": "failed", "message": "This document has no processed pages yet, so this mode cannot run."}
 ```
 
-When n8n crashes or stops working and is restarted, the main workflow's `n8n Instance Started` trigger checks for jobs that weren't completed (and have the status `processing`) and marks each one as failed.
+When n8n crashes or stops working and is restarted, `d2v-workflow-main`'s `n8n Instance Started` trigger checks for jobs that weren't completed (and have the status `processing`) and marks each one as failed.
 
 While a job is `processing`, each status request also checks the health endpoints of the NeMo normalizer and Stirling-PDF, plus the accelerated Kokoro-FastAPI instance for a job that narrates with it. A service that fails three checks in a row, a few seconds apart, marks the job `failed` with a message naming that service. A job on the CPU-only Kokoro instance waits for that instance's health check before each page, and fails if it stays unanswered.
 
@@ -261,7 +261,7 @@ cargo test
 
 `D2V_ENGINE_MODEL` is whichever transcription engine and model you have available (see [Transcription Engines](INSTALL.md#transcription-engines)), for example `codex:gpt-5.6-sol`, `claude:claude-sonnet-5`, or `ollama:gemma4:31b`. The suite never hardcodes one, so it runs the same way regardless of which engine you use.
 
-Before its first test, each test file runs `ffprobe -version` and `ffmpeg -version`, which the tests use to inspect every finished video, and checks the credentials through the headless API itself: a status request with `D2V_WEBHOOK_SECRET` has to answer `200`, which passes the main workflow's status webhook, its `Check Job State` call, and the bare-metal webhook that call reaches, and an empty start request has to answer the API's own `400`. A missing program or a refused credential on those paths fails every test in that file within a second. A job that reaches any other node with a missing credential reports `failed` at that node, and the test fails as soon as it sees that status. A test waiting on a job fails once the status endpoint stays unreachable for a minute.
+Before its first test, each test file runs `ffprobe -version` and `ffmpeg -version`, which the tests use to inspect every finished video, and checks the credentials through the headless API itself: a status request with `D2V_WEBHOOK_SECRET` has to answer `200`, which passes `d2v-workflow-main`'s status webhook, its `Check Job State` call, and the `d2v-workflow-bare-metal-services` webhook that call reaches, and an empty start request has to answer the API's own `400`. A missing program or a refused credential on those paths fails every test in that file within a second. A job that reaches any other node with a missing credential reports `failed` at that node, and the test fails as soon as it sees that status. A test waiting on a job fails once the status endpoint stays unreachable for a minute.
 
 Tests run one at a time, enforced via that directory's own `.cargo/config.toml`, since they share the same `temp/`/`output/` folders and the single-worker Kokoro TTS service a real conversion would use. The same file builds the test binaries one at a time, so linking fits alongside the running services on a machine with 8 GB of memory, such as a default WSL distribution on a 16 GB PC. A full run takes a while: several tests wait for a multi-minute video conversion to complete.
 
@@ -269,10 +269,10 @@ Tests run one at a time, enforced via that directory's own `.cargo/config.toml`,
 
 | Component | Port | Where | Role |
 |---|---|---|---|
-| Docker n8n | `5678` | Docker | Main workflow: PDF to images, orchestrating everything |
+| Docker n8n | `5678` | Docker | `d2v-workflow-main`: PDF to images, orchestrating everything |
 | stirling-pdf | `8080` | Docker | Converts PDF pages to PNG images |
 | nemo-normalizer | `8765` | Docker | Normalizes transcribed text for speech with NeMo text processing, from an image built locally from `./nemo-normalizer/` the first time the Docker services start, which takes several minutes |
-| Bare-metal n8n | `5679` | Host process | Runs ffmpeg, shells out to the Claude Code/Codex CLIs, manages job folders, starts and stops the CPU Kokoro-FastAPI instance, and calls Ollama, directly on the host so these can use the GPU and the CLIs' own host-level logins |
+| Bare-metal n8n | `5679` | Host process | `d2v-workflow-bare-metal-services`: runs ffmpeg, shells out to the Claude Code/Codex CLIs, manages job folders, starts and stops the CPU Kokoro-FastAPI instance, and calls Ollama, directly on the host so these can use the GPU and the CLIs' own host-level logins |
 | Kokoro-FastAPI | `8881` | Host process | Text-to-speech, running natively: Apple Silicon GPU (MPS) acceleration on macOS, NVIDIA GPU (CUDA) acceleration on Linux and Windows when `torchVariant = "gpu"` is set, CPU inference on every other GPU and when `torchVariant` is left as `"cpu"` |
 | Kokoro-FastAPI (CPU) | `8882` | Host process | Text-to-speech on the CPU, started for conversions that run on the CPU and stopped after the final video |
 | Ollama | `11434` | Host process | One of three transcription engines (optional, only if you use it), running natively so it can use the GPU |
@@ -291,7 +291,7 @@ The Docker/host-process split exists because GPU-accelerated tools (ffmpeg hardw
 
 ### Security Note
 
-The bare-metal n8n instance executes shell commands (ffmpeg, Ollama calls) sent to it by the Docker instance over HTTP. Both sides are gated by a shared-secret header (see [INSTALL.md](INSTALL.md) for setup): every request must include the matching secret to be accepted. That said, **this is a local single-user tool by design.** The security model blocks casual or opportunistic access: whoever holds the secret can run arbitrary shell commands on the host. If you choose to host the bare-metal service somewhere reachable beyond your own machine, that's possible, but the security implications are entirely your own responsibility.
+The bare-metal n8n instance executes shell commands (ffmpeg, Ollama calls) sent to it by `d2v-workflow-main` in Docker n8n over HTTP. Both sides are gated by a shared-secret header (see [INSTALL.md](INSTALL.md) for setup): every request must include the matching secret to be accepted. That said, **this is a local single-user tool by design.** The security model blocks casual or opportunistic access: whoever holds the secret can run arbitrary shell commands on the host. If you choose to host bare-metal n8n somewhere reachable beyond your own machine, that's possible, but the security implications are entirely your own responsibility.
 
 ## Credits
 
