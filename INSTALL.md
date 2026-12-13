@@ -137,7 +137,7 @@ Continue with [Transcription Engines](#transcription-engines).
 
 ## Transcription Engines
 
-Page transcription uses one of three engines, chosen at the start of each conversion. Set up at least one. Each engine's dropdown lists the models available to it. On Windows, run the Ollama command in PowerShell and the Claude Code and Codex commands inside the distribution.
+Page transcription uses one of three engines, chosen at the start of each conversion. Set up at least one. Each engine's dropdown lists the models available to it.
 
 ### Local Ollama Model
 
