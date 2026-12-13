@@ -151,15 +151,15 @@ Page transcription uses one of three engines, chosen at the start of each conver
 
 Needs a Claude subscription or API access.
 
-1. Install Claude Code following its [Quickstart](https://code.claude.com/docs/en/quickstart).
-2. Run `claude` and complete its login prompt.
+1. Install Claude Code, in a terminal on macOS and NixOS or in PowerShell on Windows after running `wsl -d NixOS`, following its [Quickstart](https://code.claude.com/docs/en/quickstart).
+2. Run `claude`, in a terminal on macOS and NixOS or in PowerShell on Windows after running `wsl -d NixOS`, and complete its login prompt.
 
 ### OpenAI Codex
 
 Needs a ChatGPT Plus/Pro/Team/Enterprise plan or API access.
 
-1. Install Codex following [Codex CLI](https://learn.chatgpt.com/docs/codex/cli).
-2. Run `codex login`.
+1. Install Codex, in a terminal on macOS and NixOS or in PowerShell on Windows after running `wsl -d NixOS`, following [Codex CLI](https://learn.chatgpt.com/docs/codex/cli).
+2. Run `codex login`, in a terminal on macOS and NixOS or in PowerShell on Windows after running `wsl -d NixOS`.
 
 Continue with [Importing the Workflows](#importing-the-workflows).
 
