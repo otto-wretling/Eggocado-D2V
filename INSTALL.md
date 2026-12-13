@@ -173,7 +173,7 @@ Continue with [Importing the Workflows](#importing-the-workflows).
 6. Complete its own one-time owner account setup.
 7. Import `d2v-workflow-bare-metal-services.json` following the same guide.
 8. Save the workflow.
-9. Continue with [Securing the bare-metal webhook](#securing-the-bare-metal-webhook), which ends with publishing both workflows. n8n publishes a workflow once every node has its credential.
+9. Continue with [Securing the Bare-Metal Webhook](#securing-the-bare-metal-webhook).
 
 ## Securing the Bare-Metal Webhook
 
